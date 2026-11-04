@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bu1smr4vhr02h"
-path="res://.godot/imported/attach_up.png-18965e0346f6136132d8970e233c0a8a.ctex"
+uid="uid://rwenkri20pej"
+path="res://.godot/imported/battle_attack.png-af40126570d07de606880eebaab54395.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/player/battle/attach_up.png"
-dest_files=["res://.godot/imported/attach_up.png-18965e0346f6136132d8970e233c0a8a.ctex"]
+source_file="res://assets/sprites/player/battle/battle_attack.png"
+dest_files=["res://.godot/imported/battle_attack.png-af40126570d07de606880eebaab54395.ctex"]
 
 [params]
 

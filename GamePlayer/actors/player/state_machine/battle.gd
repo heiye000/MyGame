@@ -1,4 +1,4 @@
-## 战斗模式：位移仍八向。待机和持剑跑播八向；攻击、拔剑和收剑仍只播左下/右下。
+## 战斗模式：位移仍八向。待机和持剑跑播八向；攻击播四个斜向；拔剑和收剑仍只播左下/右下。
 class_name PlayerBattle
 extends LimboState
 
@@ -21,8 +21,10 @@ const _ATTACK_PLAYBACK := "parameters/StateMachine/Battle/AttackMachine/playback
 var _last_anim_node: StringName = &""
 ## 进入攻击时锁定的朝向，整段动作内不再随 WASD 每帧改。
 var _locked_action_dir: Vector2 = Vector2.DOWN
-## 上次左右朝向。攻击、拔剑、收剑折成左下/右下时用这个符号。
+## 上次左右朝向。攻击折四斜向、拔剑和收剑折左下/右下时用这个符号。
 var _last_facing_x: float = -1.0
+## 上次上下朝向。攻击把纯左右折进上斜或下斜时用这个符号。默认朝下，和以前只播下斜一致。
+var _last_facing_y: float = 1.0
 ## 当前画面朝向（世界坐标）。收剑时写回 last_direction，让探索态接着这个方向。
 var _displayed_facing: Vector2 = Vector2.DOWN
 
@@ -140,30 +142,27 @@ func _process_attack_machine(player: Player, move_direction: Vector2) -> void:
 	player.move_and_slide()
 
 
-## 开招朝向：有锁朝目标，没锁才用 WASD / 上次朝向。
+## 开招朝向：有锁朝目标，没锁才用 WASD / 上次朝向，再折成四个斜向。
 func _resolve_action_direction(player: Player, move_direction: Vector2) -> Vector2:
 	var fallback := move_direction if move_direction != Vector2.ZERO else player.last_direction
 	var facing := _battle_visual_facing(player, fallback)
 	if move_direction != Vector2.ZERO:
 		player.last_direction = move_direction
 	_remember_facing(facing)
-	var d8 := Direction8.to_down_diagonal(_last_facing_x)
+	# 正上/正下没有左右时沿用上次左右；正左/正右同理沿用上次上下。
+	var face_x := facing.x if facing.x != 0.0 else _last_facing_x
+	var face_y := facing.y if facing.y != 0.0 else _last_facing_y
+	var d8 := Direction8.to_diagonal(Direction8.from_vector(facing), face_x, face_y)
 	_displayed_facing = Direction8.to_vector(d8)
 	return _displayed_facing
 
 
-## 记下最近一次有效的左右朝向，给左下/右下折算用。
+## 记下最近一次有效的左右、上下朝向，给斜向折算用。
 func _remember_facing(direction: Vector2) -> void:
 	if direction.x != 0.0:
 		_last_facing_x = signf(direction.x)
-
-
-## 攻击、拔剑、收剑仍只写左下/右下。
-func _move_blend_from_direction(direction: Vector2) -> Vector2:
-	_remember_facing(direction)
-	var d8 := Direction8.to_down_diagonal(_last_facing_x)
-	_displayed_facing = Direction8.to_vector(d8)
-	return Direction8.to_blend_position(d8)
+	if direction.y != 0.0:
+		_last_facing_y = signf(direction.y)
 
 
 ## 待机和持剑跑都按真实八向写 blend。
@@ -181,12 +180,12 @@ func _down_side_blend() -> Vector2:
 	return Direction8.to_blend_position(Direction8.to_down_diagonal(_last_facing_x))
 
 
-## 只写 Battle 攻击三段（预备 / 有效 / 后摇）朝向，整段锁定同一方向。
+## 攻击三段（预备 / 有效 / 后摇）写同一个四斜向。开招时已经折好，这里不再折。
 func _set_attack_blend(player: Player, direction: Vector2) -> void:
-	var d := _move_blend_from_direction(direction)
-	player.animation_tree.set(_BLEND_ATTACK_WINDUP, d)
-	player.animation_tree.set(_BLEND_ATTACK_ACTIVE, d)
-	player.animation_tree.set(_BLEND_ATTACK_RECOVERY, d)
+	var blend := Direction8.to_blend_position(Direction8.from_vector(direction))
+	player.animation_tree.set(_BLEND_ATTACK_WINDUP, blend)
+	player.animation_tree.set(_BLEND_ATTACK_ACTIVE, blend)
+	player.animation_tree.set(_BLEND_ATTACK_RECOVERY, blend)
 
 
 ## 战斗态按下收剑：仅 MoveMachine 可切，先写收剑朝向再回探索。

@@ -27,7 +27,7 @@
 - `MoveMachine → AttackMachine`：`is_attacking() == true`。
 - `MoveMachine → RollMachine`：`is_rolling() == true`。
 - 攻击内部：`windup → active → recovery`，播完回 `MoveMachine`（`switch_mode = At End`）。
-- 战斗身体片段目前只有 `down_left` / `down_right`。探索移动是八向。
+- 攻击身体是四个斜向：`down_left` / `down_right` / `up_left` / `up_right`。拔剑和收剑仍只有左下/右下。探索移动是八向。
 
 blend 参数形如：
 
@@ -37,7 +37,7 @@ parameters/StateMachine/Battle/RollMachine/roll/blend_position
 parameters/StateMachine/Normal/idle/blend_position
 ```
 
-`Direction8.to_blend_position` 的 Y 向上为正。左下 `(-0.7, -0.7)`，右下 `(0.7, -0.7)`。
+`Direction8.to_blend_position` 的 Y 向上为正。左下 `(-0.7, -0.7)`，右下 `(0.7, -0.7)`，左上 `(-0.7, 0.7)`，右上 `(0.7, 0.7)`。
 
 ## 过渡
 
@@ -80,12 +80,12 @@ func is_skilling() -> bool:
 		player.input_buffer.consume_buffered(PlayerActionType.ActionType.SKILL)
 		_locked_action_dir = _resolve_action_direction(player, move_direction)
 		_last_anim_node = &"SkillMachine"
-	player.animation_tree.set(_BLEND_SKILL, _move_blend_from_direction(_locked_action_dir))
+	player.animation_tree.set(_BLEND_SKILL, Direction8.to_blend_position(Direction8.to_down_diagonal(_last_facing_x)))
 	player.velocity = Vector2.ZERO
 	player.move_and_slide()
 ```
 
-- 规格是 `direction8`：blend 用 `Direction8.to_blend_position(Direction8.from_vector(...))`，不要调用 `_move_blend_from_direction`（那个函数会折成左下/右下）。
+- 规格是 `direction8`：blend 用 `Direction8.to_blend_position(Direction8.from_vector(...))`。攻击已经用 `Direction8.to_diagonal` 折成四个斜向；拔剑和收剑仍用 `to_down_diagonal`。不要再写一个只折左下/右下的攻击 blend。
 - 规格是 `dash`：速度用锁定方向 × `move_speed` × 用户给的倍率，参照翻滚。
 - 规格要出手：在用户指定的相位、且该次动作还没出手时调用 `player.attack_caster.slash(折算前的八向)`。先把 `slash_scene` 换成用户给的场景再出手。不要新挂一个 `AttackCaster`。
 
@@ -112,7 +112,7 @@ func is_skilling() -> bool:
 
 - 探索：`player_idle_<dir>`、`player_run_<dir>`、`player_run_start_<dir>`
 - 战斗移动：`battle_idle_down_left`、`battle_walking_down_right`
-- 攻击三段：`battle_attach_up_<windup|active|recovery>_down_<left|right>`
+- 攻击三段：`battle_attack_<windup|active|recovery>_<down_left|down_right|up_left|up_right>`
 - 拔剑/收剑：`draw_sword_down_left`、`sheath_sword_down_right`
 - 翻滚：`player_roll_left`、`player_roll_right`
 

@@ -55,7 +55,7 @@ GUIDE 映射 → GUIDEAction →（可缓冲则 InputBuffer）
 11. 片段从哪来：已经在 `AnimationPlayer` 里的动画名，或精灵图路径 + `hframes`/`vframes` + 每个方向的帧索引 + fps。循环：一次性动作不循环。
 12. 子状态机名（如 `SkillMachine`）和 BlendSpace 状态名（如 `skill`）。
 13. 动作期间位移：`zero`（攻击）或 `dash`（按锁定方向冲刺）。`dash` 要速度倍率。
-14. 身体朝向：`down_diagonal`（折成左下/右下，与现有战斗一致）或 `direction8`（八向都写 blend）。
+14. 身体朝向：`down_diagonal`（折成左下/右下；拔剑和收剑仍是这样）或 `direction8`（八向都写 blend）。攻击本身已经是四个斜向。
 15. 出手：`none`，或已有刀光场景路径 + 在哪个相位调用 `AttackCaster.slash()`。要做新刀光：本技能不建刀光，指向 `godot-slash-swing`，刀光场景路径未给出则这一项未明确，整单停下。
 
 ## 规格：`new_direction`
@@ -63,7 +63,7 @@ GUIDE 映射 → GUIDEAction →（可缓冲则 InputBuffer）
 1. 加在哪个状态机的哪个 BlendSpace（例如 `Battle/AttackMachine/windup`）。
 2. 方向名（同上，八向合法名）。
 3. 片段来源：已有动画名，或精灵图 + 帧索引 + fps + 是否循环。
-4. 目标若在战斗图，且该模式态用 `_move_blend_from_direction` 把朝向折成左下/右下：用户必须明确「同时改掉折叠，让这个方向能被写进 blend」或「只把片段放进树，接受现在播不出来」。
+4. 目标若在战斗图：攻击已经用 `Direction8.to_diagonal` 折成四个斜向。要加正交朝向（上/下/左/右）时，用户必须明确「同时改掉折叠，让这个方向能被写进 blend」或「只把片段放进树，接受现在播不出来」。拔剑和收剑仍只折左下/右下。
 
 不改 GUIDE、`Loader`、`PlayerActionType`、`InputBuffer`。
 
@@ -82,7 +82,7 @@ GUIDE 映射 → GUIDEAction →（可缓冲则 InputBuffer）
 - `BUFFERABLE` 只给 Limbo 战斗态。`InputBuffer` 仅在 `is_battle_mode()` 时写入，`PlayerBattle._exit` 调用 `clear_all()`。探索态不 `clear`。`normal` / `both` 不能选 `BUFFERABLE`。
 - `is_*()` 只查询 `is_triggered()` 或 `has_buffered()`。进入子状态机的那一帧才 `consume_buffered()`。
 - 本帧动画树已经停在该子状态机时，`is_*()` 返回 false。
-- 战斗 `down_diagonal`：身体 blend 用 `Direction8.to_blend_position(Direction8.to_down_diagonal(...))`。若同时出手，`AttackCaster.slash()` 用折算之前的八向。
+- 攻击身体折成四个斜向：`Direction8.to_diagonal`，再 `to_blend_position`。拔剑和收剑仍用 `to_down_diagonal`。若同时出手，`AttackCaster.slash()` 用折算之前的八向。
 - 不改 `player.gd` 里 AnimationTree 的 `active`、`callback_mode_process`、`advance_expression_base_node`。
 
 ## 执行
