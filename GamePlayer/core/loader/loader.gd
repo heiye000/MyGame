@@ -12,6 +12,9 @@ enum Id {
 	SCENE_LOCK_MARKER, # 锁定标记场景
 	ACTION_LOCK_SWITCH, # 软锁甩鼠标切目标
 	ACTION_LOCK_HARD, # 硬锁定
+	ACTION_ATTACK_R, # 从右至左攻击
+	ACTION_ATTACK_DOWN, # 从上至下攻击
+	ACTION_ATTACK_UP, # 从下至上攻击
 }
 
 const _RESOURCES: Dictionary = {
@@ -22,6 +25,9 @@ const _RESOURCES: Dictionary = {
 	Id.SCENE_LOCK_MARKER: preload("res://core/components/lock/lock_marker.tscn"),
 	Id.ACTION_LOCK_SWITCH: preload("res://core/components/input/res/actions/lock_switch.tres"),
 	Id.ACTION_LOCK_HARD: preload("res://core/components/input/res/actions/lock_hard.tres"),
+	Id.ACTION_ATTACK_R: preload("res://core/components/input/res/actions/attack_r.tres"),
+	Id.ACTION_ATTACK_DOWN: preload("res://core/components/input/res/actions/attack_down.tres"),
+	Id.ACTION_ATTACK_UP: preload("res://core/components/input/res/actions/attack_up.tres"),
 }
 
 

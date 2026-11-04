@@ -16,6 +16,9 @@
 [ext_resource type="Resource" uid="uid://pgdjbi10xv8" path="res://core/components/input/res/actions/lock_switch.tres" id="14_nxhw1"]
 [ext_resource type="Script" uid="uid://dh0hf08e0yit5" path="res://addons/guide/inputs/guide_input_mouse_axis_2d.gd" id="15_c1ro2"]
 [ext_resource type="Resource" uid="uid://bd4hnpntsevwd" path="res://core/components/input/res/actions/lock_hard.tres" id="16_c1ro2"]
+[ext_resource type="Resource" path="res://core/components/input/res/actions/attack_r.tres" id="17_atkr"]
+[ext_resource type="Resource" path="res://core/components/input/res/actions/attack_down.tres" id="18_atkd"]
+[ext_resource type="Resource" path="res://core/components/input/res/actions/attack_up.tres" id="19_atku"]
 
 [sub_resource type="Resource" id="Resource_beyde"]
 script = ExtResource("4_x5gws")
@@ -106,7 +109,7 @@ metadata/_guide_input_mappings_collapsed = true
 
 [sub_resource type="Resource" id="Resource_8uxop"]
 script = ExtResource("4_x5gws")
-key = 81
+key = 70
 
 [sub_resource type="Resource" id="Resource_nxhw1"]
 script = ExtResource("10_6lang")
@@ -152,8 +155,59 @@ script = ExtResource("1_v3yqb")
 action = ExtResource("16_c1ro2")
 input_mappings = Array[ExtResource("3_1fb8i")]([SubResource("Resource_fap3b")])
 
+[sub_resource type="Resource" id="Resource_atkr_btn"]
+script = ExtResource("11_lt05c")
+button = 2
+
+[sub_resource type="Resource" id="Resource_atkr_trg"]
+script = ExtResource("10_6lang")
+
+[sub_resource type="Resource" id="Resource_atkr_in"]
+script = ExtResource("3_1fb8i")
+input = SubResource("Resource_atkr_btn")
+triggers = Array[ExtResource("8_uvba7")]([SubResource("Resource_atkr_trg")])
+
+[sub_resource type="Resource" id="Resource_map_r"]
+script = ExtResource("1_v3yqb")
+action = ExtResource("17_atkr")
+input_mappings = Array[ExtResource("3_1fb8i")]([SubResource("Resource_atkr_in")])
+
+[sub_resource type="Resource" id="Resource_atkd_key"]
+script = ExtResource("4_x5gws")
+key = 81
+
+[sub_resource type="Resource" id="Resource_atkd_trg"]
+script = ExtResource("10_6lang")
+
+[sub_resource type="Resource" id="Resource_atkd_in"]
+script = ExtResource("3_1fb8i")
+input = SubResource("Resource_atkd_key")
+triggers = Array[ExtResource("8_uvba7")]([SubResource("Resource_atkd_trg")])
+
+[sub_resource type="Resource" id="Resource_map_down"]
+script = ExtResource("1_v3yqb")
+action = ExtResource("18_atkd")
+input_mappings = Array[ExtResource("3_1fb8i")]([SubResource("Resource_atkd_in")])
+
+[sub_resource type="Resource" id="Resource_atku_key"]
+script = ExtResource("4_x5gws")
+key = 69
+
+[sub_resource type="Resource" id="Resource_atku_trg"]
+script = ExtResource("10_6lang")
+
+[sub_resource type="Resource" id="Resource_atku_in"]
+script = ExtResource("3_1fb8i")
+input = SubResource("Resource_atku_key")
+triggers = Array[ExtResource("8_uvba7")]([SubResource("Resource_atku_trg")])
+
+[sub_resource type="Resource" id="Resource_map_up"]
+script = ExtResource("1_v3yqb")
+action = ExtResource("19_atku")
+input_mappings = Array[ExtResource("3_1fb8i")]([SubResource("Resource_atku_in")])
+
 [resource]
 script = ExtResource("2_pfa1y")
-mappings = Array[ExtResource("1_v3yqb")]([SubResource("Resource_vxxq0"), SubResource("Resource_b5nn0"), SubResource("Resource_7fajs"), SubResource("Resource_ixinu"), SubResource("Resource_4d0n7")])
+mappings = Array[ExtResource("1_v3yqb")]([SubResource("Resource_vxxq0"), SubResource("Resource_b5nn0"), SubResource("Resource_7fajs"), SubResource("Resource_ixinu"), SubResource("Resource_4d0n7"), SubResource("Resource_map_r"), SubResource("Resource_map_down"), SubResource("Resource_map_up")])
 metadata/_custom_type_script = "uid://dsa1dnifd6w32"
 metadata/_guide_action_mappings_collapsed = false

@@ -43,15 +43,43 @@ func is_normal() -> bool:
 	return not is_battle()
 
 
-## 只给 Battle 子图用；只查询不消费。本帧已在攻击态时返回 false，避免同帧回环告警。
-func is_attacking() -> bool:
+## 本帧已经停在任意攻击子状态机时，四套攻击查询都返回 false，避免同帧回环。
+func _attack_query_blocked() -> bool:
 	if _root_node_at_frame_start != &"Battle":
-		return false
-	if _battle_node_at_frame_start == &"AttackMachine":
-		return false
-	var attack_action = PlayerActionType.get_action(PlayerActionType.ActionType.ATTACK_L)
-	if attack_action.is_triggered():
 		return true
-	if _input_buffer and _input_buffer.has_buffered(PlayerActionType.ActionType.ATTACK_L):
+	return _battle_node_at_frame_start in [
+		&"AttackMachine",
+		&"AttackRMachine",
+		&"AttackDownMachine",
+		&"AttackUpMachine",
+	]
+
+
+## 只查询不消费。action 本帧按下，或缓冲里还留着，都算要进攻击。
+func _query_attack(action_type: PlayerActionType.ActionType) -> bool:
+	if _attack_query_blocked():
+		return false
+	var action := PlayerActionType.get_action(action_type)
+	if action != null and action.is_triggered():
 		return true
-	return false
+	return _input_buffer != null and _input_buffer.has_buffered(action_type)
+
+
+## 从左至右。只给 Battle 子图的过渡表达式用。
+func is_attacking() -> bool:
+	return _query_attack(PlayerActionType.ActionType.ATTACK_L)
+
+
+## 从右至左。
+func is_attack_r() -> bool:
+	return _query_attack(PlayerActionType.ActionType.ATTACK_R)
+
+
+## 从上至下。
+func is_attack_down() -> bool:
+	return _query_attack(PlayerActionType.ActionType.ATTACK_DOWN)
+
+
+## 从下至上。
+func is_attack_up() -> bool:
+	return _query_attack(PlayerActionType.ActionType.ATTACK_UP)

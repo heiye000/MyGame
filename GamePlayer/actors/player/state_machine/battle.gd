@@ -1,4 +1,4 @@
-## 战斗模式：位移仍八向。待机和持剑跑播八向；攻击播四个斜向；拔剑和收剑仍只播左下/右下。
+## 战斗模式：位移仍八向。待机和持剑跑播八向；四套攻击都播四个斜向，只有从左至右出刀光。拔剑和收剑仍只播左下/右下。
 class_name PlayerBattle
 extends LimboState
 
@@ -6,16 +6,52 @@ extends LimboState
 const EVENT_DRAW_SWORD: StringName = &"draw_sword"
 ## 顶层动画状态机回放（Normal / Battle）。
 const _TOP_PLAYBACK := "parameters/StateMachine/playback"
-## 战斗子图回放（MoveMachine / AttackMachine）。
+## 战斗子图回放（MoveMachine / 四套攻击）。
 const _BATTLE_PLAYBACK := "parameters/StateMachine/Battle/playback"
 const _BLEND_DRAW := "parameters/StateMachine/DrawSword/blend_position"
 const _BLEND_IDLE := "parameters/StateMachine/Battle/MoveMachine/idle/blend_position"
 const _BLEND_RUN := "parameters/StateMachine/Battle/MoveMachine/run/blend_position"
-const _BLEND_ATTACK_WINDUP := "parameters/StateMachine/Battle/AttackMachine/windup/blend_position"
-const _BLEND_ATTACK_ACTIVE := "parameters/StateMachine/Battle/AttackMachine/active/blend_position"
-const _BLEND_ATTACK_RECOVERY := "parameters/StateMachine/Battle/AttackMachine/recovery/blend_position"
 const _BLEND_SHEATH := "parameters/StateMachine/SheathSword/blend_position"
-const _ATTACK_PLAYBACK := "parameters/StateMachine/Battle/AttackMachine/playback"
+## 四套攻击共用朝向锁定。slash 为 true 时才在有效段出手刀光，目前只有从左至右。
+## 行动枚举来自 PlayerActionType，跨脚本取值不是常量表达式，所以在 _static_init 里填。
+static var _attack_specs: Dictionary = {}
+
+
+static func _static_init() -> void:
+	_attack_specs = {
+		&"AttackMachine": {
+			"action": PlayerActionType.ActionType.ATTACK_L,
+			"slash": false,
+			"playback": "parameters/StateMachine/Battle/AttackMachine/playback",
+			"windup": "parameters/StateMachine/Battle/AttackMachine/windup/blend_position",
+			"active": "parameters/StateMachine/Battle/AttackMachine/active/blend_position",
+			"recovery": "parameters/StateMachine/Battle/AttackMachine/recovery/blend_position",
+		},
+		&"AttackRMachine": {
+			"action": PlayerActionType.ActionType.ATTACK_R,
+			"slash": false,
+			"playback": "parameters/StateMachine/Battle/AttackRMachine/playback",
+			"windup": "parameters/StateMachine/Battle/AttackRMachine/windup/blend_position",
+			"active": "parameters/StateMachine/Battle/AttackRMachine/active/blend_position",
+			"recovery": "parameters/StateMachine/Battle/AttackRMachine/recovery/blend_position",
+		},
+		&"AttackDownMachine": {
+			"action": PlayerActionType.ActionType.ATTACK_DOWN,
+			"slash": false,
+			"playback": "parameters/StateMachine/Battle/AttackDownMachine/playback",
+			"windup": "parameters/StateMachine/Battle/AttackDownMachine/windup/blend_position",
+			"active": "parameters/StateMachine/Battle/AttackDownMachine/active/blend_position",
+			"recovery": "parameters/StateMachine/Battle/AttackDownMachine/recovery/blend_position",
+		},
+		&"AttackUpMachine": {
+			"action": PlayerActionType.ActionType.ATTACK_UP,
+			"slash": false,
+			"playback": "parameters/StateMachine/Battle/AttackUpMachine/playback",
+			"windup": "parameters/StateMachine/Battle/AttackUpMachine/windup/blend_position",
+			"active": "parameters/StateMachine/Battle/AttackUpMachine/active/blend_position",
+			"recovery": "parameters/StateMachine/Battle/AttackUpMachine/recovery/blend_position",
+		},
+	}
 
 ## 上一帧战斗子图节点，用来判断刚进入哪段动作。
 var _last_anim_node: StringName = &""
@@ -77,11 +113,11 @@ func _update(_delta: float) -> void:
 	var anim_node := battle_playback.get_current_node() if battle_playback else &"MoveMachine"
 
 	# 只看 Battle 子图当前节点，不读探索侧。
-	match anim_node:
-		"MoveMachine":
-			_process_move_machine(player, move_direction)
-		"AttackMachine":
-			_process_attack_machine(player, move_direction)
+	var machine := StringName(anim_node)
+	if _attack_specs.has(machine):
+		_process_attack_machine(player, move_direction, machine)
+	elif machine == &"MoveMachine":
+		_process_move_machine(player, move_direction)
 
 
 ## 顶层拔剑 oneshot：锁在开拔朝向，原地播完再进 Battle idle。
@@ -113,31 +149,34 @@ func _process_move_machine(player: Player, move_direction: Vector2) -> void:
 	if move_direction != Vector2.ZERO:
 		player.last_direction = move_direction
 
-	# 锁定只影响攻击。待机和持剑跑始终跟移动方向，站住时保持上次移动朝向。
+	# 锁定只影响攻击。有移动就跟移动；站住时用上次朝向。攻击结束时上次朝向已是这一刀的斜向。
 	_set_move_blend(player, player.last_direction)
 	player.velocity = move_direction * player.stats.move_speed * player.stats.battle_move_speed_scale
 	player.move_and_slide()
 
 
-func _process_attack_machine(player: Player, move_direction: Vector2) -> void:
-	if _last_anim_node != &"AttackMachine":
-		# 消费攻击预输入
-		player.input_buffer.consume_buffered(PlayerActionType.ActionType.ATTACK_L)
-		var fallback := move_direction if move_direction != Vector2.ZERO else player.last_direction
-		var aim := _battle_visual_facing(player, fallback)
-		_slash_dir = Direction8.from_vector(aim)
-		_slash_sent = false
+## 四套攻击共用：锁朝向、速度归零。只有规格里 slash 为真的那套才出刀光。
+func _process_attack_machine(player: Player, move_direction: Vector2, machine: StringName) -> void:
+	var spec: Dictionary = _attack_specs[machine]
+	if _last_anim_node != machine:
+		player.input_buffer.consume_buffered(spec["action"])
+		if spec["slash"]:
+			var fallback := move_direction if move_direction != Vector2.ZERO else player.last_direction
+			var aim := _battle_visual_facing(player, fallback)
+			_slash_dir = Direction8.from_vector(aim)
+			_slash_sent = false
 		_locked_action_dir = _resolve_action_direction(player, move_direction)
-		_last_anim_node = &"AttackMachine"
+		_last_anim_node = machine
 
-	var attack_playback: AnimationNodeStateMachinePlayback = player.animation_tree.get(_ATTACK_PLAYBACK)
-	var phase := attack_playback.get_current_node() if attack_playback else &""
-	if phase == &"active" and not _slash_sent:
-		_slash_sent = true
-		if player.attack_caster != null:
-			player.attack_caster.slash(_slash_dir)
+	if spec["slash"]:
+		var attack_playback: AnimationNodeStateMachinePlayback = player.animation_tree.get(spec["playback"])
+		var phase := attack_playback.get_current_node() if attack_playback else &""
+		if phase == &"active" and not _slash_sent:
+			_slash_sent = true
+			if player.attack_caster != null:
+				player.attack_caster.slash(_slash_dir)
 
-	_set_attack_blend(player, _locked_action_dir)
+	_set_attack_blend(player, _locked_action_dir, spec)
 	player.velocity = Vector2.ZERO
 	player.move_and_slide()
 
@@ -146,14 +185,14 @@ func _process_attack_machine(player: Player, move_direction: Vector2) -> void:
 func _resolve_action_direction(player: Player, move_direction: Vector2) -> Vector2:
 	var fallback := move_direction if move_direction != Vector2.ZERO else player.last_direction
 	var facing := _battle_visual_facing(player, fallback)
-	if move_direction != Vector2.ZERO:
-		player.last_direction = move_direction
 	_remember_facing(facing)
 	# 正上/正下没有左右时沿用上次左右；正左/正右同理沿用上次上下。
 	var face_x := facing.x if facing.x != 0.0 else _last_facing_x
 	var face_y := facing.y if facing.y != 0.0 else _last_facing_y
 	var d8 := Direction8.to_diagonal(Direction8.from_vector(facing), face_x, face_y)
 	_displayed_facing = Direction8.to_vector(d8)
+	# 收招后待机沿用这一刀的斜向，直到下一次移动改写 last_direction。
+	player.last_direction = _displayed_facing
 	return _displayed_facing
 
 
@@ -180,12 +219,12 @@ func _down_side_blend() -> Vector2:
 	return Direction8.to_blend_position(Direction8.to_down_diagonal(_last_facing_x))
 
 
-## 攻击三段（预备 / 有效 / 后摇）写同一个四斜向。开招时已经折好，这里不再折。
-func _set_attack_blend(player: Player, direction: Vector2) -> void:
+## 当前这套攻击的三段写同一个四斜向。开招时已经折好，这里不再折。
+func _set_attack_blend(player: Player, direction: Vector2, spec: Dictionary) -> void:
 	var blend := Direction8.to_blend_position(Direction8.from_vector(direction))
-	player.animation_tree.set(_BLEND_ATTACK_WINDUP, blend)
-	player.animation_tree.set(_BLEND_ATTACK_ACTIVE, blend)
-	player.animation_tree.set(_BLEND_ATTACK_RECOVERY, blend)
+	player.animation_tree.set(spec["windup"], blend)
+	player.animation_tree.set(spec["active"], blend)
+	player.animation_tree.set(spec["recovery"], blend)
 
 
 ## 战斗态按下收剑：仅 MoveMachine 可切，先写收剑朝向再回探索。

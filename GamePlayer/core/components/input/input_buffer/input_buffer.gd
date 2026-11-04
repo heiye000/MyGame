@@ -291,6 +291,12 @@ func _action_label(action_type: PlayerActionType.ActionType) -> String:
 			return "MOVE"
 		PlayerActionType.ActionType.ATTACK_L:
 			return "ATTACK_L"
+		PlayerActionType.ActionType.ATTACK_R:
+			return "ATTACK_R"
+		PlayerActionType.ActionType.ATTACK_DOWN:
+			return "ATTACK_DOWN"
+		PlayerActionType.ActionType.ATTACK_UP:
+			return "ATTACK_UP"
 		PlayerActionType.ActionType.DRAW_SWORD:
 			return "DRAW_SWORD"
 		_:

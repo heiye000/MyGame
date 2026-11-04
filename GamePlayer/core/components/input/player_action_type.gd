@@ -8,6 +8,9 @@ enum ActionType {
 	DRAW_SWORD, # 拔剑、收剑
 	LOCK_SWITCH, # 软锁切目标(鼠标、手柄摇杆均可)
 	LOCK_HARD, # 硬锁定
+	ATTACK_R, # 攻击-从右至左
+	ATTACK_DOWN, # 攻击-从上至下
+	ATTACK_UP, # 攻击-从下至上
 }
 
 ## 行动所对应的资源是哪个
@@ -17,6 +20,9 @@ const _ACTION_IDS: Dictionary = {
 	ActionType.DRAW_SWORD: Loader.Id.ACTION_DRAW_SWORD,
 	ActionType.LOCK_SWITCH: Loader.Id.ACTION_LOCK_SWITCH,
 	ActionType.LOCK_HARD: Loader.Id.ACTION_LOCK_HARD,
+	ActionType.ATTACK_R: Loader.Id.ACTION_ATTACK_R,
+	ActionType.ATTACK_DOWN: Loader.Id.ACTION_ATTACK_DOWN,
+	ActionType.ATTACK_UP: Loader.Id.ACTION_ATTACK_UP,
 }
 
 
