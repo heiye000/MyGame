@@ -1,0 +1,38 @@
+---
+description: 图片、序列帧、动画、Aseprite 源文件等游戏资源统一存放到 GamePlayer/assets，并按现有分类归档；concept/ 不放可直接使用的资产
+alwaysApply: true
+---
+
+# 游戏资源存放位置
+
+新增、生成、导出、下载的游戏资源，一律放到已有目录 `GamePlayer/assets/`，按分类存放。Aseprite 源文件（`.aseprite` / `.ase`）同样遵守。
+
+配套导出文件（`.png`、`.json`、`.gif` 等）和对应的 `.aseprite` 放在同一分类目录。
+
+## 现有分类
+
+| 类型 | 目录 |
+|---|---|
+| 玩家 | `GamePlayer/assets/sprites/player/`，战斗进 `battle/`，日常进 `normal/` |
+| 敌人 | `GamePlayer/assets/sprites/enemies/` |
+| 武器 | `GamePlayer/assets/sprites/weapon/` |
+| 特效 | `GamePlayer/assets/sprites/effects/` |
+| 世界/地砖 | `GamePlayer/assets/sprites/world/` |
+| 影子 | `GamePlayer/assets/sprites/shadows/` |
+| 界面图 | `GamePlayer/assets/sprites/show_ui/` |
+| 调色板 | `GamePlayer/assets/palette/` |
+| 音频 | `GamePlayer/assets/audio/` |
+
+没有合适分类时，在 `GamePlayer/assets/` 下新建分类目录，不要放到别处。
+
+## 例子
+
+- 玩家战斗待机：`GamePlayer/assets/sprites/player/battle/battle_idle.aseprite`
+- 敌人：`GamePlayer/assets/sprites/enemies/bat.png`
+- 调色板：`GamePlayer/assets/palette/player.aseprite`
+
+## 不要放这些位置
+
+- 项目根目录、`tools/`、`GamePlayer/` 根目录
+- `concept/`：这里只给用户放概念图集、人物设定集等杂项，详见 `concept` 规则
+- 场景目录、脚本目录旁边临时丢图

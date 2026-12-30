@@ -1,0 +1,27 @@
+---
+description: 使用 PixelLab 生成角色、动画、图块等游戏资源前，必须先读取本地 MCP 文档并按其使用规则执行
+alwaysApply: true
+---
+
+# PixelLab 资源生成
+
+用 PixelLab 生成或修改游戏资源时（角色、动画序列帧、图块、地图、特效、音效等），先读完本地文档再动手：
+
+`tools/PixelLab/mcp-docs.md`
+
+来源：https://api.pixellab.ai/mcp/docs
+
+## 必须遵守
+
+- 先读文档里的使用规则，再调用工具；参数、流程、限制以文档为准
+- 优先用 PixelLab MCP 工具（如 `create_character`、`animate_character`）；工具名可能带 `pixellab` 前缀
+- 当前会话看不到这些工具时，告诉用户 MCP 未就绪，不要改走 curl 或 v2 REST
+- 创建类操作是后台任务：先拿 job/character id，再排队动画，再用对应 `get_*` 或 `wait_for_jobs` 查状态，完成后再下载
+- 具体工具的完整参数和价格，按文档说明用 `search_help` 查询
+- 本项目是 2D 俯视角、八方向像素 ARPG；方向、尺寸、视角要符合项目约定，不要默认做成横版或四方向，除非用户明确要求
+
+## 不要做
+
+- 不要跳过文档直接凭记忆填参数
+- 不要把 MCP 工具名当成 REST 接口去请求
+- 不要在任务还在生成时假装资源已经可用

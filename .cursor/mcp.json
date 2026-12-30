@@ -2,6 +2,20 @@
   "mcpServers": {
     "godot-mcp": {
       "url": "http://localhost:9081/mcp"
+    },
+    "pixellab": {
+      "url": "https://api.pixellab.ai/mcp",
+      "headers": {
+        "Authorization": "Bearer pixl_f1227787ba9045a697b62b7afab43392"
+      }
+    },
+    "aseprite-live": {
+      "command": "C:/Users/elex/AppData/Local/Programs/Python/Python311/Scripts/aseprite-live-mcp.exe",
+      "args": [],
+      "env": {
+        "ASEPRITE_MCP_BACKEND": "live",
+        "ASEPRITE_PATH": "D:/aseprite/Aseprite-v1.3.16-Windows/aseprite.exe"
+      }
     }
   }
 }
